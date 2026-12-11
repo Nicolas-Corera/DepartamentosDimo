@@ -20,6 +20,12 @@ function enmascararDni(dni) {
   return `•••••${limpio.slice(-3)}`;
 }
 
+function enmascararEmail(email) {
+  const [usuario, dominio] = String(email || "").split("@");
+  if (!usuario || !dominio) return "••••";
+  return `${usuario.slice(0, 2)}${"*".repeat(Math.max(usuario.length - 2, 2))}@${dominio}`;
+}
+
 export default async function handler(req, res) {
   if (!exigirMetodo(req, res, "GET")) return;
 
@@ -120,7 +126,7 @@ export default async function handler(req, res) {
       reserva: {
         id: reserva.id,
         nombre: reserva.nombre,
-        email: reserva.email,
+        email: enmascararEmail(reserva.email),
         dni: enmascararDni(reserva.dni),
         checkIn: reserva.check_in,
         checkOut: reserva.check_out,

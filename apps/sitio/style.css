@@ -1755,3 +1755,16 @@ p {
 .flag.pe {
   background-image: url("assets/icons/peru-flag.svg");
 }
+
+/* Campo trampa anti-bots (honeypot): fuera de pantalla, no display:none, porque algunos
+   bots ignoran los campos ocultos con display:none. Una persona no lo ve ni llega con Tab. */
+.campo-extra {
+  position: absolute !important;
+  left: -9999px !important;
+  top: auto !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+}
+
+.brand-logo{height:40px;width:auto;display:block;flex:none}

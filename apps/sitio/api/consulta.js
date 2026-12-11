@@ -1,4 +1,6 @@
-import { exigirMetodo, json, leerBody, manejarError, ErrorVisible } from "./_lib/http.js";
+import crypto from "node:crypto";
+import { exigirMetodo, json, leerBody, manejarError, ErrorVisible, esHoneypot } from "./_lib/http.js";
+import { ipHashCorto } from "./_lib/intentos.js";
 import {
   insertarConsulta,
   leerConfigTarifas,
@@ -198,9 +200,18 @@ export default async function handler(req, res) {
   if (!exigirMetodo(req, res, "POST")) return;
 
   try {
-    exigirCupoDeIp(req, "consulta");
+    await exigirCupoDeIp(req, "consulta");
 
-    const fila = validar(leerBody(req));
+    const cuerpo = leerBody(req);
+
+    // Honeypot: un campo escondido que una persona nunca llena. Si viene con valor es un
+    // bot: se le contesta como si hubiera salido bien, pero no se guarda ni se manda mail.
+    if (esHoneypot(cuerpo)) {
+      console.warn(`[consulta] honeypot: ip=${ipHashCorto(req)}`);
+      return json(res, 201, { ok: true, id: crypto.randomUUID() });
+    }
+
+    const fila = validar(cuerpo);
 
     await exigirCupoGlobal("consulta");
 

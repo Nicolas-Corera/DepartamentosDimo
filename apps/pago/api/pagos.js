@@ -190,7 +190,7 @@ export default async function handler(req, res) {
       medio: claveMedio,
       cuotas: cuotasACobrar,
       payment_method_id: datos.paymentMethodId,
-      email: ofuscarEmail(datos.email || reserva.email),
+      email: ofuscarEmail(reserva.email),
     });
 
     let pago;
@@ -204,7 +204,8 @@ export default async function handler(req, res) {
         issuerId: datos.issuerId,
         descripcion: textoDescripcion(reserva, cobro.concepto, cuotasACobrar),
         pagador: {
-          email: datos.email || reserva.email,
+          // Siempre el de la reserva: el navegador solo conoce el email enmascarado.
+          email: reserva.email,
           identificacion: datos.identificacion || { type: "DNI", number: reserva.dni },
           nombre: reserva.nombre?.split(" ")[0] || null,
         },

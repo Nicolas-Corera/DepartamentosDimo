@@ -1,25 +1,60 @@
 import crypto from "node:crypto";
 import { leerConfig, HORAS_DE_SESION } from "./env.js";
 import { ErrorVisible } from "./http.js";
+import { seleccionar, insertar, actualizar, borrar } from "./supabase.js";
+import { verificarTotp } from "./totp.js";
+import { contarIntentos, registrarIntento, hashDeIp } from "./intentos.js";
 
 const COOKIE = "panel_sesion";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const MAX_FALLOS_POR_IP = 5;
+export const VENTANA_FALLOS_MS = 15 * 60 * 1000;
+const ALERTA_FALLOS_GLOBALES = 20;
+const DIAS_PARA_PURGAR_SESIONES = 7;
 
 function firmar(datos, secreto) {
   return crypto.createHmac("sha256", secreto).update(datos).digest("base64url");
 }
 
-export function codigoEsCorrecto(codigoRecibido) {
-  const { codigo } = leerConfig();
-  const a = crypto.createHash("sha256").update(String(codigoRecibido || "")).digest();
-  const b = crypto.createHash("sha256").update(codigo).digest();
-  return crypto.timingSafeEqual(a, b);
+function igualesEnTiempoConstante(a, b) {
+  const ha = crypto.createHash("sha256").update(String(a ?? "")).digest();
+  const hb = crypto.createHash("sha256").update(String(b ?? "")).digest();
+  return crypto.timingSafeEqual(ha, hb);
 }
 
-export function abrirSesion(res) {
+export function passwordEsCorrecta(recibida) {
+  const { password } = leerConfig();
+  return igualesEnTiempoConstante(recibida, password);
+}
+
+// Devuelve el paso TOTP al que corresponde el código, o null.
+export function pasoTotpValido(codigo) {
+  const { totpSecreto } = leerConfig();
+  return verificarTotp(totpSecreto, codigo);
+}
+
+// Marca el paso como usado. El UPDATE condicional es atómico: si otro pedido ya usó este
+// paso (o uno posterior), no actualiza ninguna fila y el código se rechaza.
+export async function consumirPasoTotp(paso) {
+  const filas = await actualizar("panel_totp_estado", `id=eq.1&ultimo_paso=lt.${paso}`, {
+    ultimo_paso: paso,
+  });
+  return Array.isArray(filas) && filas.length > 0;
+}
+
+export async function abrirSesion(req, res) {
   const { secreto, entorno } = leerConfig();
 
   const vence = Date.now() + HORAS_DE_SESION * 60 * 60 * 1000;
-  const payload = Buffer.from(JSON.stringify({ exp: vence })).toString("base64url");
+  const filas = await insertar("panel_sesiones", {
+    vence_en: new Date(vence).toISOString(),
+    ip_hash: hashDeIp(req),
+  });
+  const sid = filas?.[0]?.id;
+  if (!sid) throw new Error("No se pudo crear la sesión del panel en la base.");
+
+  const payload = Buffer.from(JSON.stringify({ sid, exp: vence })).toString("base64url");
   const valor = `${payload}.${firmar(payload, secreto)}`;
 
   const partes = [
@@ -29,15 +64,19 @@ export function abrirSesion(res) {
     "SameSite=Strict",
     `Max-Age=${HORAS_DE_SESION * 60 * 60}`,
   ];
-
   if (entorno !== "development") partes.push("Secure");
 
   res.setHeader("Set-Cookie", partes.join("; "));
+
+  purgarSesionesViejas();
   return vence;
 }
 
-export function cerrarSesion(res) {
-  res.setHeader("Set-Cookie", `${COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`);
+function purgarSesionesViejas() {
+  const limite = new Date(Date.now() - DIAS_PARA_PURGAR_SESIONES * 24 * 60 * 60 * 1000);
+  borrar("panel_sesiones", `vence_en=lt.${encodeURIComponent(limite.toISOString())}`).catch(
+    (error) => console.warn("[sesion] no se pudieron purgar sesiones viejas:", error.message),
+  );
 }
 
 function leerCookie(req, nombre) {
@@ -50,60 +89,81 @@ function leerCookie(req, nombre) {
   return null;
 }
 
-export function haySesion(req) {
+// Verifica firma y vencimiento de la cookie. No consulta la base.
+function leerSesionFirmada(req) {
   const valor = leerCookie(req, COOKIE);
-  if (!valor) return false;
+  if (!valor) return null;
 
   const punto = valor.lastIndexOf(".");
-  if (punto === -1) return false;
+  if (punto === -1) return null;
 
   const payload = valor.slice(0, punto);
   const firma = valor.slice(punto + 1);
 
   const { secreto } = leerConfig();
-  const esperada = firmar(payload, secreto);
-
   const a = Buffer.from(firma);
-  const b = Buffer.from(esperada);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+  const b = Buffer.from(firmar(payload, secreto));
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
 
   try {
-    const { exp } = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-    return typeof exp === "number" && Date.now() < exp;
+    const { sid, exp } = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (typeof exp !== "number" || Date.now() >= exp) return null;
+    if (typeof sid !== "string" || !UUID.test(sid)) return null;
+    return { sid, exp };
   } catch {
-    return false;
+    return null;
   }
 }
 
-export function exigirSesion(req) {
-  if (!haySesion(req)) {
-    throw new ErrorVisible(401, "Tu sesión venció. Volvé a entrar con el código.", "sin_sesion");
+export async function haySesion(req) {
+  const sesion = leerSesionFirmada(req);
+  if (!sesion) return false;
+
+  const ahora = encodeURIComponent(new Date().toISOString());
+  const filas = await seleccionar(
+    "panel_sesiones",
+    `select=id&id=eq.${sesion.sid}&revocada=eq.false&vence_en=gt.${ahora}`,
+  );
+  return Array.isArray(filas) && filas.length === 1;
+}
+
+export async function exigirSesion(req) {
+  if (!(await haySesion(req))) {
+    throw new ErrorVisible(401, "Tu sesión venció. Volvé a entrar.", "sin_sesion");
   }
 }
 
-const MAX_INTENTOS = 8;
-const VENTANA_MS = 10 * 60 * 1000;
-const intentos = new Map();
+export async function cerrarSesion(req, res) {
+  const sesion = leerSesionFirmada(req);
+  if (sesion) {
+    await actualizar("panel_sesiones", `id=eq.${sesion.sid}`, { revocada: true });
+  }
+  res.setHeader("Set-Cookie", `${COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`);
+}
 
-function ipDe(req) {
-  const reenviada = String(req.headers?.["x-forwarded-for"] || "").split(",")[0].trim();
-  return reenviada || req.socket?.remoteAddress || "desconocida";
+export async function estaBloqueado(req) {
+  const fallos = await contarIntentos(req, "login", VENTANA_FALLOS_MS, MAX_FALLOS_POR_IP);
+  return fallos >= MAX_FALLOS_POR_IP;
 }
 
 export function registrarIntentoFallido(req) {
-  const ip = ipDe(req);
-  const ahora = Date.now();
-  const previos = (intentos.get(ip) || []).filter((t) => ahora - t < VENTANA_MS);
-  previos.push(ahora);
-  intentos.set(ip, previos);
+  return registrarIntento(req, "login");
 }
 
-export function limpiarIntentos(req) {
-  intentos.delete(ipDe(req));
-}
-
-export function estaBloqueado(req) {
-  const ahora = Date.now();
-  const previos = (intentos.get(ipDe(req)) || []).filter((t) => ahora - t < VENTANA_MS);
-  return previos.length >= MAX_INTENTOS;
+// Solo avisa en el log: bloquear a todos por una oleada dejaría afuera al dueño.
+export async function avisarSiHayOleadaDeFallos() {
+  try {
+    const desde = encodeURIComponent(new Date(Date.now() - 60 * 60 * 1000).toISOString());
+    const filas = await seleccionar(
+      "intentos",
+      `select=id&accion=eq.login&creado_en=gte.${desde}&limit=${ALERTA_FALLOS_GLOBALES}`,
+    );
+    if ((filas?.length || 0) >= ALERTA_FALLOS_GLOBALES) {
+      console.warn(
+        `[login] ALERTA: ${ALERTA_FALLOS_GLOBALES} o más intentos fallidos en la última hora (todas las IP).`,
+      );
+    }
+  } catch (error) {
+    console.warn("[login] no se pudo contar la oleada de fallos:", error.message);
+  }
 }

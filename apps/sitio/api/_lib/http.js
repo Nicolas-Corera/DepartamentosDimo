@@ -34,6 +34,15 @@ export function leerBody(req) {
   return req.body;
 }
 
+// Campo trampa de los formularios: una persona no lo ve y no lo llena.
+export const CAMPO_HONEYPOT = "sitio_web";
+
+export function esHoneypot(cuerpo) {
+  if (!cuerpo || typeof cuerpo !== "object") return false;
+  const valor = cuerpo[CAMPO_HONEYPOT];
+  return valor !== undefined && valor !== null && String(valor).trim() !== "";
+}
+
 export function manejarError(res, evento, error) {
   if (error instanceof ErrorVisible) {
     console.warn(`[${evento}] rechazado: ${error.codigo} — ${error.message}`);

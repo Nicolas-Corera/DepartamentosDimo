@@ -1,17 +1,19 @@
 import { exigirMetodo, json, leerBody, manejarError, ErrorVisible } from "./_lib/http.js";
 import {
-  codigoEsCorrecto,
+  passwordEsCorrecta,
+  pasoTotpValido,
+  consumirPasoTotp,
   abrirSesion,
   estaBloqueado,
   registrarIntentoFallido,
-  limpiarIntentos,
+  avisarSiHayOleadaDeFallos,
 } from "./_lib/sesion.js";
 
 export default async function handler(req, res) {
   if (!exigirMetodo(req, res, "POST")) return;
 
   try {
-    if (estaBloqueado(req)) {
+    if (await estaBloqueado(req)) {
       throw new ErrorVisible(
         429,
         "Demasiados intentos fallidos. Esperá unos minutos y volvé a probar.",
@@ -19,17 +21,24 @@ export default async function handler(req, res) {
       );
     }
 
-    const { codigo } = leerBody(req);
+    const { password, codigo } = leerBody(req);
 
-    if (!codigoEsCorrecto(codigo)) {
-      registrarIntentoFallido(req);
+    // Se evalúan siempre los dos factores, para no revelar cuál falló ni por el tiempo.
+    const passwordOk = passwordEsCorrecta(String(password ?? "").slice(0, 200));
+    const paso = pasoTotpValido(codigo);
+
+    let ok = passwordOk && paso !== null;
+    if (ok) ok = await consumirPasoTotp(paso);
+
+    if (!ok) {
+      await registrarIntentoFallido(req);
+      avisarSiHayOleadaDeFallos();
 
       await new Promise((r) => setTimeout(r, 500));
-      throw new ErrorVisible(401, "El código no es correcto.", "codigo_invalido");
+      throw new ErrorVisible(401, "Los datos no son correctos.", "credenciales_invalidas");
     }
 
-    limpiarIntentos(req);
-    const vence = abrirSesion(res);
+    const vence = await abrirSesion(req, res);
 
     console.log("[login] sesión abierta");
     json(res, 200, { ok: true, vence });

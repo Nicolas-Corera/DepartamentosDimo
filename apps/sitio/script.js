@@ -997,6 +997,7 @@
         ? parseInt(vehiculoAnio.value, 10) || null
         : null,
       mensaje: texto(document.getElementById("mensaje")),
+      sitio_web: document.getElementById("bookingSitioWeb").value,
     };
   }
 
@@ -1089,6 +1090,7 @@
         name: review.name,
         rating: review.rating,
         text: review.text,
+        sitio_web: document.getElementById("resenaSitioWeb")?.value || "",
       }),
     });
 

@@ -19,6 +19,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   const inputs = [...document.querySelectorAll(".otp-input")];
+  const campoPassword = document.getElementById("password-login");
   const boton = document.getElementById("submit-btn");
   const error = document.getElementById("error-login");
   const tarjeta = document.getElementById("login-card");
@@ -47,6 +48,7 @@ document.addEventListener("DOMContentLoaded", () => {
     boton.disabled = si;
 
     for (const i of inputs) i.disabled = si;
+    campoPassword.disabled = si;
 
     const texto = boton.querySelector(".btn-text");
     const icono = boton.querySelector(".btn-icon");
@@ -60,6 +62,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function entrar() {
     if (enviando) return;
+
+    const password = campoPassword.value;
+    if (!password) {
+      mostrarError("Ingresá la contraseña.");
+      campoPassword.focus();
+      return;
+    }
 
     const codigo = codigoTipeado();
     if (codigo.length !== inputs.length) {
@@ -75,15 +84,16 @@ document.addEventListener("DOMContentLoaded", () => {
       const respuesta = await fetch("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ codigo }),
+        body: JSON.stringify({ password, codigo }),
       });
       const cuerpo = await respuesta.json().catch(() => ({}));
 
       if (!respuesta.ok) {
         bloquear(false);
-        mostrarError(cuerpo.error || "No pudimos verificar el código.");
+        mostrarError(cuerpo.error || "No pudimos verificar los datos.");
         for (const i of inputs) i.value = "";
-        inputs[0].focus();
+        campoPassword.value = "";
+        campoPassword.focus();
         return;
       }
 
@@ -130,6 +140,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (pegado.length === inputs.length) entrar();
     });
+  });
+
+  campoPassword.addEventListener("input", limpiarError);
+  campoPassword.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (codigoTipeado().length === inputs.length) entrar();
+      else inputs.find((i) => !i.value)?.focus();
+    }
   });
 
   boton.addEventListener("click", entrar);

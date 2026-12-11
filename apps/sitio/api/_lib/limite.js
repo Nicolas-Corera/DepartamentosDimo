@@ -1,5 +1,6 @@
 import { ErrorVisible } from "./http.js";
 import { contarDesde } from "./supabase.js";
+import { exigirCupo } from "./intentos.js";
 
 const VENTANA_MS = 60 * 60 * 1000;
 
@@ -26,37 +27,25 @@ const TOPES = {
   },
 };
 
-const usos = new Map();
-
-function ipDe(req) {
-  const reenviada = String(req.headers?.["x-forwarded-for"] || "").split(",")[0].trim();
-  return reenviada || req.socket?.remoteAddress || "desconocida";
-}
-
-function limpiar(ahora) {
-  for (const [clave, marcas] of usos) {
-    const vivas = marcas.filter((t) => ahora - t < VENTANA_MS);
-    if (vivas.length) usos.set(clave, vivas);
-    else usos.delete(clave);
-  }
-}
-
-export function exigirCupoDeIp(req, accion) {
+// El tope por IP vive en la tabla `intentos` (persistente, compartido entre instancias).
+// Si Supabase falla al contar, deja pasar: un hipo de la base no puede costar una
+// reserva. Queda en el log para enterarse.
+export async function exigirCupoDeIp(req, accion) {
   const tope = TOPES[accion];
   if (!tope) return;
 
-  const ahora = Date.now();
-  if (usos.size > 500) limpiar(ahora);
-
-  const clave = `${accion}:${ipDe(req)}`;
-  const previos = (usos.get(clave) || []).filter((t) => ahora - t < VENTANA_MS);
-
-  if (previos.length >= tope.porIp) {
-    throw new ErrorVisible(429, tope.mensaje, "demasiados_intentos");
+  try {
+    await exigirCupo(req, accion, {
+      max: tope.porIp,
+      ventanaMs: VENTANA_MS,
+      mensaje: tope.mensaje,
+    });
+  } catch (error) {
+    if (error instanceof ErrorVisible) throw error;
+    console.error(
+      `[limite] no se pudo aplicar el tope por IP de "${accion}", dejo pasar: ${error.message}`,
+    );
   }
-
-  previos.push(ahora);
-  usos.set(clave, previos);
 }
 
 export async function exigirCupoGlobal(accion) {

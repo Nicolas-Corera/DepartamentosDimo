@@ -18,7 +18,7 @@
       rel="stylesheet"
     />
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js" integrity="sha384-d+vyQ0dYcymoP8ndq2hW7FGC50nqGdXUEgoOUGxbbkAJwZqL7h+jKN0GGgn9hFDS" crossorigin="anonymous"></script>
     <style>
       :root {
         --background: #fff8ef;
@@ -152,6 +152,38 @@
         justify-content: space-between;
         gap: 8px;
         width: 100%;
+      }
+
+      .campo-label {
+        display: block;
+        margin-bottom: -16px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--on-surface-variant);
+      }
+
+      .campo-password {
+        width: 100%;
+        height: 56px;
+        padding: 0 16px;
+        font-family: var(--font-body);
+        font-size: 16px;
+        color: var(--tinta);
+        background-color: var(--blanco);
+        border: 1px solid var(--outline-variant);
+        border-radius: 8px;
+        transition: all 0.2s ease;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      }
+
+      .campo-password:focus {
+        border-color: var(--turquesa);
+        box-shadow: 0 0 0 2px rgba(111, 207, 192, 0.2);
+        outline: none;
+      }
+
+      .campo-password:disabled {
+        opacity: 0.6;
       }
 
       .otp-input {
@@ -292,6 +324,7 @@
         animation: sacudir 0.3s ease;
       }
     </style>
+  <link rel="icon" href="/assets/logo/favicon.ico" sizes="any" /><link rel="icon" type="image/png" sizes="32x32" href="/assets/logo/favicon-32.png" /><link rel="apple-touch-icon" href="/assets/logo/apple-touch-icon.png" />
   </head>
   <body>
     <div class="bg-shape-container">
@@ -310,25 +343,34 @@
 
     <main class="login-card" id="login-card">
       <div class="brand-header">
-        <div class="brand-icon">
-          <span class="material-symbols-outlined" style="font-size: 24px"
-            >apartment</span
-          >
-        </div>
+        <img src="/assets/logo/isotipo.png" alt="Departamento DiMo" style="height:44px;width:auto" />
         <span class="brand-title">DepartamentosDimo</span>
       </div>
 
       <div class="text-context">
         <h1 class="main-heading">Acceso al Panel</h1>
         <p class="sub-text">
-          Ingresá el código de acceso de 6 dígitos del panel.
+          Ingresá la contraseña del panel y el código de 6 dígitos de Google
+          Authenticator.
         </p>
       </div>
 
       <form class="otp-form" id="otp-form">
+        <label class="campo-label" for="password-login">Contraseña</label>
+        <input
+          autocomplete="current-password"
+          autofocus=""
+          class="campo-password"
+          id="password-login"
+          maxlength="200"
+          type="password"
+        />
+        <label class="campo-label" for="otp-container">
+          Código de Google Authenticator
+        </label>
         <div class="otp-container" id="otp-container">
           <input
-            autofocus=""
+            autocomplete="one-time-code"
             class="otp-input"
             inputmode="numeric"
             maxlength="1"

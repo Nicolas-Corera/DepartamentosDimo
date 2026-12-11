@@ -90,6 +90,10 @@ export function insertar(tabla, filas) {
   });
 }
 
+export function llamarRpc(nombre, argumentos = {}) {
+  return pedir(`rpc/${nombre}`, { method: "POST", body: JSON.stringify(argumentos) });
+}
+
 export function borrar(tabla, filtro) {
   return pedir(`${tabla}?${filtro}`, {
     method: "DELETE",

@@ -12,7 +12,9 @@ function requerida(nombre, pista) {
   return valor;
 }
 
-export const HORAS_DE_SESION = 12;
+export const HORAS_DE_SESION = 6;
+
+const BASE32 = /^[A-Z2-7]+=*$/;
 
 function opcional(nombre, porDefecto = "") {
   return (process.env[nombre] || "").trim() || porDefecto;
@@ -69,16 +71,39 @@ let cache = null;
 export function leerConfig() {
   if (cache) return cache;
 
-  const codigo = requerida(
-    "PANEL_CODIGO",
-    "Son 6 dígitos. Es lo único que separa a cualquiera de los datos de tus " +
-      "huéspedes y del botón de devolver plata: que sea uno que no uses en otro lado.",
+  const password = requerida(
+    "PANEL_PASSWORD",
+    "Mínimo 12 caracteres. Es el primer factor de entrada al panel (el segundo es el " +
+      "código de Google Authenticator): que sea una que no uses en otro lado.",
   );
 
-  if (!/^\d{6}$/.test(codigo)) {
+  if (password.length < 12) {
     throw new ErrorDeConfig(
-      "PANEL_CODIGO tiene que ser exactamente 6 dígitos.",
-      `Recibí ${codigo.length} caracteres. El formulario del login tiene 6 casilleros numéricos.`,
+      "PANEL_PASSWORD es demasiado corta (mínimo 12 caracteres).",
+      `Recibí ${password.length} caracteres.`,
+    );
+  }
+
+  const totpSecreto = requerida(
+    "PANEL_TOTP_SECRET",
+    "Secreto base32 del segundo factor. Generalo con: node tools/generar-totp.mjs",
+  )
+    .replace(/[\s-]/g, "")
+    .toUpperCase();
+
+  if (!BASE32.test(totpSecreto) || totpSecreto.replace(/=+$/, "").length < 16) {
+    throw new ErrorDeConfig(
+      "PANEL_TOTP_SECRET no es un secreto base32 válido (mínimo 16 caracteres A-Z y 2-7).",
+      "Generalo con: node tools/generar-totp.mjs",
+    );
+  }
+
+  const entorno = process.env.VERCEL_ENV || "development";
+  if (entorno !== "development") {
+    requerida(
+      "IP_HASH_SECRET",
+      "Con esto se hashea la IP antes de guardarla. Generala con: " +
+        "node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\"",
     );
   }
 
@@ -120,7 +145,8 @@ export function leerConfig() {
   }
 
   cache = {
-    codigo,
+    password,
+    totpSecreto,
     secreto,
     supabase: { url: supabaseUrl, serviceRoleKey },
 
@@ -138,7 +164,7 @@ export function leerConfig() {
         "El mismo del checkout. Se usa para las devoluciones desde Alquileres.",
       );
     },
-    entorno: process.env.VERCEL_ENV || "development",
+    entorno,
   };
 
   return cache;
@@ -160,7 +186,8 @@ if (process.argv[1] && process.argv[1].endsWith("env.js")) {
     console.log("\n  OK  configuración del panel válida");
     console.log(`      entorno            ${c.entorno}`);
     console.log(`      supabase           ${c.supabase.url}`);
-    console.log(`      código de acceso   ${c.codigo.length} dígitos (cargado)`);
+    console.log(`      contraseña         ${c.password.length} caracteres (cargada)`);
+    console.log(`      segundo factor     TOTP cargado (${c.totpSecreto.length} caracteres base32)`);
     console.log(`      sesión             dura ${HORAS_DE_SESION} h`);
     try {
       c.mpAccessToken;

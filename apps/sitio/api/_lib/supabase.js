@@ -58,6 +58,18 @@ export function seleccionar(tabla, consulta = "select=*") {
   return pedir(`${tabla}?${consulta}`);
 }
 
+export function insertar(tabla, fila) {
+  return pedir(tabla, {
+    method: "POST",
+    headers: { Prefer: "return=minimal" },
+    body: JSON.stringify(fila),
+  });
+}
+
+export function llamarRpc(nombre, argumentos = {}) {
+  return pedir(`rpc/${nombre}`, { method: "POST", body: JSON.stringify(argumentos) });
+}
+
 export async function fechasOcupadas() {
   const filas = await pedir("rpc/fechas_ocupadas", {
     method: "POST",

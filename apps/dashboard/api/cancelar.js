@@ -246,7 +246,7 @@ export default async function handler(req, res) {
   let paymentId = "";
 
   try {
-    exigirSesion(req);
+    await exigirSesion(req);
 
     const cuerpo = leerBody(req);
     paymentId = String(cuerpo.paymentId || "").trim();

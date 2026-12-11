@@ -6,11 +6,11 @@ export default async function handler(req, res) {
 
   try {
     if (req.method === "DELETE") {
-      cerrarSesion(res);
+      await cerrarSesion(req, res);
       return json(res, 200, { ok: true });
     }
 
-    if (!haySesion(req)) {
+    if (!(await haySesion(req))) {
       return json(res, 401, { ok: false, codigo: "sin_sesion" });
     }
 

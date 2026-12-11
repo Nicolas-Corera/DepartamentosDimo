@@ -15,6 +15,7 @@ código. Cada sección dice qué se probó y con qué resultado.
 | **C** | MercadoPago: firma, idempotencia y reintentos | ✅ cerrada |
 | **D** | GitHub: secret scanning, historial, accesos y Actions | ✅ cerrada |
 | **E** | Comprobantes: tipo real del archivo y acceso al bucket | ✅ cerrada |
+| **F** | Endurecimiento: login del panel, topes persistentes, Firewall, SRI, enmascarado | 🟡 hecho en código y Vercel; **falta deployar** (ver [Parte F](#parte-f--endurecimiento)) |
 
 ---
 
@@ -1041,7 +1042,131 @@ cdnjs y Supabase pasaban.
 
 ---
 
+## Parte F — Endurecimiento
+
+Sale de la auditoría que dejó un riesgo alto (login del panel) y varios medios.
+Cada punto se probó contra la base y los dominios reales, salvo lo marcado.
+Lo de **código no está deployado**: producción sigue con el código anterior hasta
+cargar las variables nuevas y subir la rama (ver [F.8](#f8--antes-de-deployar)).
+
+### F.1 — Tabla de intentos persistente
+
+`sql/rate-limit-persistente.sql`: tabla `intentos` (`clave`, `accion`, `creado_en`),
+RLS sin políticas, sin `GRANT` a `anon`/`authenticated`, y `limpiar_intentos()` (borra
+lo de más de 24 h; la llama el helper en el 2 % de los registros, sin cron). La clave
+es `<acción>:<HMAC-SHA256 de la IP con IP_HASH_SECRET>`: **la IP en claro no se guarda**.
+Helper `_lib/intentos.js` (una copia por app): `registrarIntento`, `contarIntentos`,
+`exigirCupo`, `hashDeIp`.
+
+Verificado en producción: RLS activo, 0 políticas, 0 grants al navegador; con la clave
+pública `SELECT`, `INSERT` y el RPC dan `42501`; con `service_role` andan.
+
+### F.2 — Login del panel: tope, contraseña, TOTP y sesiones revocables
+
+| Antes | Ahora |
+| --- | --- |
+| Código fijo de 6 dígitos (`PANEL_CODIGO`) | Contraseña de ≥ 12 caracteres (`PANEL_PASSWORD`) **y** código TOTP (`PANEL_TOTP_SECRET`) |
+| 8 fallos en 10 min, en memoria | 5 fallos en 15 min por IP hasheada, en la base |
+| Cookie firmada, sin revocación, 12 h | Cookie con el id de una fila de `panel_sesiones`; se valida firma, vencimiento y que la fila exista y no esté revocada; **6 h** |
+| Sin cierre de sesión real | `DELETE /api/sesion` revoca la fila |
+
+- **TOTP** RFC 6238 con `node:crypto` (SHA-1, 6 dígitos, 30 s, ±1 paso), sin
+  dependencias; coincide con los vectores del RFC. **Anti-replay** atómico: un
+  `UPDATE ... WHERE ultimo_paso < N` sobre `panel_totp_estado`.
+- Se evalúan siempre los dos factores y se responde un único mensaje genérico, con
+  500 ms de demora. Cookie `HttpOnly; SameSite=Strict; Secure`.
+- El conteo global de fallos (20 por hora) **solo avisa en el log**: bloquear a todos
+  dejaría afuera al dueño con 20 pedidos.
+- Alta del TOTP: `node tools/generar-totp.mjs` (muestra el secreto, no guarda nada).
+  Google Authenticator: "Ingresar clave de configuración".
+- `sql/panel-sesiones.sql`: `panel_sesiones` y `panel_totp_estado`, cerradas igual.
+
+Pruebas en local contra la base real: **22 de 22**. Cookie falsa, vacía, con firma
+válida pero vencida, con sesión inexistente y con `sid` no-uuid → `401`. Contraseña
+mal, TOTP mal o vencido → `401` genérico. TOTP repetido y el del paso anterior → `401`.
+Sesión revocada → `401`. Cinco fallos → sexto `429`, también con credenciales buenas.
+Otra IP no se ve afectada. Las filas de prueba se borraron.
+
+### F.3 — Formularios públicos
+
+- **Honeypot** `sitio_web` en la consulta y la reseña (fuera de pantalla, `tabindex=-1`,
+  `aria-hidden`, `autocomplete=off`). Si llega con valor: `201` con cuerpo de éxito,
+  **sin escribir ni mandar mail**, y `[…] honeypot: ip=<hash corto>` en el log.
+- El tope por IP de `limite.js` pasó de memoria a `intentos`: 5 consultas y 3 reseñas
+  por hora. Si Supabase falla al contar, **deja pasar** y lo registra.
+- Tope global sin cambios (20 y 15 por hora): las tablas estaban vacías, no hay
+  volumen real que justifique subirlo. Revisar tras el primer mes con tráfico.
+
+Pruebas: honeypot sin filas nuevas (verificado en la base), reseña 4.ª y consulta 6.ª
+→ `429`, el bloqueo sobrevive a reiniciar el servidor, y con `SUPABASE_URL` roto 7
+pedidos seguidos pasan. Datos de prueba borrados.
+
+### F.4 — Firewall de Vercel
+
+Plan **Hobby**: 3 reglas custom por proyecto, **una sola** de rate limit, sin OWASP
+(pide Enterprise o Pro con Priority a USD 200 por mes). Aplicado en los tres:
+
+| Proyecto | Rate limit por IP (`429`) | Escáneres (`403`) | Bot protection |
+| --- | --- | --- | --- |
+| sitio | `/api/*` 60 por minuto | `/.env`, `/.git`, `/wp-admin`, `/wp-login.php`, `/xmlrpc.php`, `/phpmyadmin` | log |
+| panel | `/api/login` 10 por minuto | ídem | log |
+| checkout | `/api/*` salvo `/api/webhook`, 60 por minuto | ídem | log |
+
+Probado desde afuera: `429` en el pedido 58 (sitio), 9 (panel) y 60 (checkout); los
+escáneres dan `403`; el webhook sigue dando `401` con la IP ya limitada; todo vuelve a
+la normalidad a los 60 s. Los topes estrictos de consulta y reseña no entran como
+regla aparte (un solo rate limit en Hobby): los cubre `intentos` (F.3). El apex
+`departamentosdimo.com.ar` redirige con `308` a `www` y cada redirect cuenta.
+Bot protection quedó en **log**: revisar en una semana; el challenge no se recomienda
+en el checkout por el webhook de MercadoPago.
+
+### F.5 — CSP del checkout: **no se tocó**
+
+`apps/pago` ya no tiene scripts en línea propios; el `'unsafe-inline'` de `script-src`
+está por el `<script>` que inyecta el SDK de MercadoPago. Quitarlo exige hash (se
+rompe cuando MercadoPago actualiza el SDK) o nonce (middleware de Vercel que reescriba
+el HTML), y **no se puede probar sin credenciales `TEST-…` y un deploy de Preview**:
+si la CSP bloquea algo legítimo, el cobro se rompe. Queda pendiente.
+
+### F.6 — SRI
+
+Hash calculado bajando cada archivo. Leaflet ya lo tenía (sha256, verificado). Se
+agregó `integrity` sha384 y `crossorigin="anonymous"` a gsap 3.12.2 (panel, login y
+checkout), jspdf 2.5.1 y jspdf-autotable 3.8.4 (panel) y supabase-js, **fijado a
+2.120.0** en lugar de `@2` (sitio). El SDK de MercadoPago no admite SRI y queda igual.
+Verificado en el navegador: `gsap`, `supabase` y `L` cargan con el hash puesto. Subir
+una versión exige recalcular el hash.
+
+### F.7 — `/api/reserva` y el email
+
+`/api/reserva` devuelve el email enmascarado (`ni****@gmail.com`). El cobro **siempre**
+usa el email de la reserva en el servidor (antes aceptaba el del navegador, que ahora
+sería el enmascarado). El Brick ya no se inicializa con `payer.email`.
+**Sin probar con un pago:** requiere credenciales `TEST-…`; probar en Preview que el
+Brick monta y cobra sin ese dato.
+
+### F.8 — Antes de deployar
+
+1. Vercel, **dashboard**: `PANEL_PASSWORD`, `PANEL_TOTP_SECRET` (de `generar-totp.mjs`),
+   `IP_HASH_SECRET`, todas *Sensitive*; cargar el secreto en Google Authenticator.
+2. Vercel, **sitio**: `IP_HASH_SECRET` (sin ella el tope por IP no se aplica).
+3. Probar el login nuevo; recién ahí borrar `PANEL_CODIGO`. Vuelta atrás: rollback
+   instantáneo al deploy anterior (sigue funcionando con `PANEL_CODIGO`).
+4. Los SQL (`rate-limit-persistente.sql`, `panel-sesiones.sql`) **ya están aplicados**.
+
+---
+
 ## Lo que queda a mano
+
+### De la Parte F
+
+- **Deployar** y cargar las variables de [F.8](#f8--antes-de-deployar).
+- **CSP del checkout** ([F.5](#f5--csp-del-checkout-no-se-tocó)) con credenciales de prueba.
+- **Probar un pago en Preview** por el cambio de [F.7](#f7--apireserva-y-el-email).
+- Ver el log de bot protection en una semana.
+- Revocar el token de Vercel (vence 2026-12-18) y el `sbp_` de Supabase; decidir si se
+  sacan esas dos líneas del `.env` raíz.
+- El panel no tiene botón de cerrar sesión en la interfaz (el endpoint existe).
 
 ### De la Parte E — a resolver en código
 

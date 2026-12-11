@@ -42,7 +42,7 @@ export default async function handler(req, res) {
   if (!exigirMetodo(req, res, ["GET", "PATCH"])) return;
 
   try {
-    exigirSesion(req);
+    await exigirSesion(req);
 
     if (req.method === "GET") {
       const id = exigirId(req.query?.id);

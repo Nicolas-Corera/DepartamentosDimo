@@ -807,7 +807,6 @@ async function montarBrick() {
   const settings = {
     initialization: {
       amount: cobro.total,
-      payer: { email: reserva.email },
     },
     customization: {
       visual: {

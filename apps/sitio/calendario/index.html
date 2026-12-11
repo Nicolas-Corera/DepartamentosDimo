@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Calendario de disponibilidad · Depto San Juan 2530 | DepartamentosDimo</title>
+    <meta
+      name="description"
+      content="Mirá qué fechas están libres y cuáles reservadas en el departamento de San Juan 2530, San Bernardo del Tuyú."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/calendario/calendario.css" />
+  <link rel="icon" href="/assets/logo/favicon.ico" sizes="any" /><link rel="icon" type="image/png" sizes="32x32" href="/assets/logo/favicon-32.png" /><link rel="apple-touch-icon" href="/assets/logo/apple-touch-icon.png" />
+  </head>
+  <body>
+    <svg class="icon-sprite" aria-hidden="true">
+      <defs>
+        <symbol id="ic-umbrella" viewBox="0 -960 960 960" fill="currentColor">
+          <path
+            d="M786-120 532-374l56-56 254 254-56 56Zm-546-28q-100-98-117.5-230T168-625q3 34 17 76.5t38.5 89.5q24.5 47 58.5 96.5t75 97.5L240-148Zm172-172q-48-48-84-104.5T271.5-534q-20.5-53-23-96.5T267-695q21-22 64.5-20t97 22.5q53.5 20.5 110 57T643-551L412-320Zm286-286q-47-41-96.5-74t-96-58q-46.5-25-89-39.5T340-795q115-60 246.5-41.5T814-722L698-606Z"
+          />
+        </symbol>
+
+        <symbol id="ic-whatsapp" viewBox="0 0 640 640" fill="currentColor">
+          <path
+            d="M476.9 161.1C435 119.1 379.2 96 319.9 96C197.5 96 97.9 195.6 97.9 318C97.9 357.1 108.1 395.3 127.5 429L96 544L213.7 513.1C246.1 530.8 282.6 540.1 319.8 540.1L319.9 540.1C442.2 540.1 544 440.5 544 318.1C544 258.8 518.8 203.1 476.9 161.1zM319.9 502.7C286.7 502.7 254.2 493.8 225.9 477L219.2 473L149.4 491.3L168 423.2L163.6 416.2C145.1 386.8 135.4 352.9 135.4 318C135.4 216.3 218.2 133.5 320 133.5C369.3 133.5 415.6 152.7 450.4 187.6C485.2 222.5 506.6 268.8 506.5 318.1C506.5 419.9 421.6 502.7 319.9 502.7zM421.1 364.5C415.6 361.7 388.3 348.3 383.2 346.5C378.1 344.6 374.4 343.7 370.7 349.3C367 354.9 356.4 367.3 353.1 371.1C349.9 374.8 346.6 375.3 341.1 372.5C308.5 356.2 287.1 343.4 265.6 306.5C259.9 296.7 271.3 297.4 281.9 276.2C283.7 272.5 282.8 269.3 281.4 266.5C280 263.7 268.9 236.4 264.3 225.3C259.8 214.5 255.2 216 251.8 215.8C248.6 215.6 244.9 215.6 241.2 215.6C237.5 215.6 231.5 217 226.4 222.5C221.3 228.1 207 241.5 207 268.8C207 296.1 226.9 322.5 229.6 326.2C232.4 329.9 268.7 385.9 324.4 410C359.6 425.2 373.4 426.5 391 423.9C401.7 422.3 423.8 410.5 428.4 397.5C433 384.5 433 373.4 431.6 371.1C430.3 368.6 426.6 367.2 421.1 364.5z"
+          />
+        </symbol>
+
+        <symbol id="ic-phone" viewBox="0 -960 960 960" fill="currentColor">
+          <path
+            d="M798-120q-125 0-247-54.5T329-329Q229-429 174.5-551T120-798q0-18 12-30t30-12h162q14 0 25 9.5t13 22.5l26 140q2 16-1 27t-11 19l-97 98q20 37 47.5 71.5T387-386q31 31 65 57.5t72 48.5l94-94q9-9 23.5-13.5T670-390l138 28q14 4 23 14.5t9 23.5v162q0 18-12 30t-30 12Z"
+          />
+        </symbol>
+
+        <symbol id="ic-pin" viewBox="0 -960 960 960" fill="currentColor">
+          <path
+            d="M536.5-503.5Q560-527 560-560t-23.5-56.5Q513-640 480-640t-56.5 23.5Q400-593 400-560t23.5 56.5Q447-480 480-480t56.5-23.5ZM480-80Q319-217 239.5-334.5T160-552q0-150 96.5-239T480-880q127 0 223.5 89T800-552q0 100-79.5 217.5T480-80Z"
+          />
+        </symbol>
+
+        <symbol id="ic-calendar" viewBox="0 -960 960 960" fill="currentColor">
+          <path
+            d="M200-80q-33 0-56.5-23.5T120-160v-560q0-33 23.5-56.5T200-800h40v-80h80v80h320v-80h80v80h40q33 0 56.5 23.5T840-720v560q0 33-23.5 56.5T760-80H200Zm0-80h560v-400H200v400Zm0-480h560v-80H200v80Zm0 0v-80 80Zm280 240q-17 0-28.5-11.5T440-440q0-17 11.5-28.5T480-480q17 0 28.5 11.5T520-440q0 17-11.5 28.5T480-400Zm-188.5-11.5Q280-423 280-440t11.5-28.5Q303-480 320-480t28.5 11.5Q360-457 360-440t-11.5 28.5Q337-400 320-400t-28.5-11.5ZM640-400q-17 0-28.5-11.5T600-440q0-17 11.5-28.5T640-480q17 0 28.5 11.5T680-440q0 17-11.5 28.5T640-400ZM480-240q-17 0-28.5-11.5T440-280q0-17 11.5-28.5T480-320q17 0 28.5 11.5T520-280q0 17-11.5 28.5T480-240Zm-188.5-11.5Q280-263 280-280t11.5-28.5Q303-320 320-320t28.5 11.5Q360-297 360-280t-11.5 28.5Q337-240 320-240t-28.5-11.5ZM640-240q-17 0-28.5-11.5T600-280q0-17 11.5-28.5T640-320q17 0 28.5 11.5T680-280q0 17-11.5 28.5T640-240Z"
+          />
+        </symbol>
+
+        <symbol id="ic-alert" viewBox="0 -960 960 960" fill="currentColor">
+          <path
+            d="M324-111.5Q251-143 197-197t-85.5-127Q80-397 80-480t31.5-156Q143-709 197-763t127-85.5Q397-880 480-880t156 31.5Q709-817 763-763t85.5 127Q880-563 880-480t-31.5 156Q817-251 763-197t-127 85.5Q563-80 480-80t-156-31.5ZM480-160q54 0 104-17.5t92-50.5L228-676q-33 42-50.5 92T160-480q0 134 93 227t227 93Zm252-124q33-42 50.5-92T800-480q0-134-93-227t-227-93q-54 0-104 17.5T284-732l448 448ZM480-480Z"
+          />
+        </symbol>
+
+        <symbol id="ic-chevron" viewBox="0 -960 960 960" fill="currentColor">
+          <path d="m321-80-71-71 329-329-329-329 71-71 400 400L321-80Z" />
+        </symbol>
+
+        <symbol
+          id="ic-check"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="m5 12 5 5L19 8" />
+        </symbol>
+      </defs>
+    </svg>
+
+    <header class="site-header" id="siteHeader">
+      <div class="wrap header-inner">
+        <a href="/" class="brand">
+          <img class="brand-logo" src="/assets/logo/isotipo.png" alt="Departamento DiMo" width="40" height="40" style="height:40px;width:auto;display:block;flex:none" />
+          <span>Depto San Juan 2530</span>
+        </a>
+        <a
+          class="btn btn-whatsapp"
+          href="https://wa.me/5491159367822?text=Hola,%20buen%20día.%0AQuisiera%20realizar%20una%20consulta%20por%20el%20departamento%20ubicado%20en%20San%20Bernardo%20en%20la%20calle%20San%20Juan%202530.%0AMuchas%20gracias."
+          target="_blank"
+          rel="noopener"
+        >
+          <svg class="ic-sm"><use href="#ic-whatsapp" /></svg>
+          <span>Consultar por WhatsApp</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="dispo">
+      <div class="wrap">
+        <a class="volver" href="/">
+          <svg class="ic-sm rot180"><use href="#ic-chevron" /></svg>
+          Volver al sitio
+        </a>
+
+        <p class="section-eyebrow">San Bernardo del Tuyú</p>
+        <h1 class="section-title">Calendario de disponibilidad</h1>
+        <p class="page-desc">
+          Las fechas tachadas ya están reservadas. Marcá la primera y la última
+          noche que querés y consultanos por WhatsApp. El check-out es a las
+          <strong>9:00 a.m.</strong>
+        </p>
+
+        <section class="dispo-card" aria-label="Calendario de disponibilidad">
+          <div class="cal-banner" id="calEstado" role="status" hidden></div>
+          <div class="calendar" id="calendario"></div>
+
+          <ul class="leyenda" aria-label="Referencias del calendario">
+            <li><span class="swatch swatch-libre"></span>Disponible</li>
+            <li><span class="swatch swatch-reservado"></span>Reservado</li>
+            <li><span class="swatch swatch-elegido"></span>Tu selección</li>
+            <li><span class="swatch swatch-hoy"></span>Hoy</li>
+          </ul>
+          <p class="actualizado" id="calActualizado" hidden></p>
+        </section>
+
+        <div class="cta-wsp">
+          <p id="ctaTexto">Tocá en el calendario las noches que te interesan.</p>
+          <div class="cta-acciones">
+            <button type="button" class="btn btn-outline" id="btnLimpiar" hidden>
+              Borrar
+            </button>
+            <a class="btn btn-primary" id="btnWsp" href="#" target="_blank" rel="noopener">
+              <svg class="ic-sm"><use href="#ic-whatsapp" /></svg>
+              Consultar esas fechas por WhatsApp
+            </a>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <div class="top-footer">
+          <div class="footer-brand">
+            <img class="brand-logo" src="/assets/logo/isotipo.png" alt="Departamento DiMo" width="40" height="40" style="height:40px;width:auto;display:block;flex:none" />
+            <span>Depto San Juan 2530</span>
+          </div>
+
+          <div class="footer-address">
+            <span>
+              <svg class="ic-sm"><use href="#ic-pin" /></svg>
+              <a
+                href="https://maps.app.goo.gl/9NRG6mtL2ATJZySA8"
+                target="_blank"
+                rel="noopener"
+              >
+                San Juan 2530, San Bernardo del Tuyú, Buenos Aires
+              </a>
+            </span>
+            <span>
+              <svg class="ic-sm"><use href="#ic-phone" /></svg>
+              <a
+                href="https://wa.me/5491159367822?text=Hola,%20buen%20día.%0AQuisiera%20realizar%20una%20consulta%20por%20el%20departamento%20ubicado%20en%20San%20Bernardo%20en%20la%20calle%20San%20Juan%202530.%0AMuchas%20gracias."
+                target="_blank"
+                rel="noopener"
+              >
+                +54 9 11 5936-7822
+              </a>
+            </span>
+          </div>
+          <a
+            class="btn btn-whatsapp"
+            href="https://wa.me/5491159367822?text=Hola,%20buen%20día.%0AQuisiera%20realizar%20una%20consulta%20por%20el%20departamento%20ubicado%20en%20San%20Bernardo%20en%20la%20calle%20San%20Juan%202530.%0AMuchas%20gracias."
+            target="_blank"
+            rel="noopener"
+          >
+            <svg class="ic-sm"><use href="#ic-whatsapp" /></svg
+            ><span>Consultar por WhatsApp</span>
+          </a>
+        </div>
+        <p class="footer-legal">
+          © 2026 DepartamentosDimo - Dpto San Juan 2530. Todos los derechos
+          reservados. Created by Nicolás Corera
+        </p>
+      </div>
+    </footer>
+
+    <script src="/calendario/calendario.js"></script>
+  </body>
+</html>

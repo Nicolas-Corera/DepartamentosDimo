@@ -1,4 +1,6 @@
-import { exigirMetodo, json, leerBody, manejarError, ErrorVisible } from "./_lib/http.js";
+import crypto from "node:crypto";
+import { exigirMetodo, json, leerBody, manejarError, ErrorVisible, esHoneypot } from "./_lib/http.js";
+import { ipHashCorto } from "./_lib/intentos.js";
 import { insertarResena } from "./_lib/supabase.js";
 import { avisarResenaNueva } from "./_lib/mails.js";
 import { enSegundoPlano } from "./_lib/segundo-plano.js";
@@ -50,9 +52,17 @@ export default async function handler(req, res) {
   if (!exigirMetodo(req, res, "POST")) return;
 
   try {
-    exigirCupoDeIp(req, "resena");
+    await exigirCupoDeIp(req, "resena");
 
-    const fila = validar(leerBody(req));
+    const cuerpo = leerBody(req);
+
+    // Honeypot: ver consulta.js. Se contesta como un éxito, sin guardar ni mandar mail.
+    if (esHoneypot(cuerpo)) {
+      console.warn(`[resena] honeypot: ip=${ipHashCorto(req)}`);
+      return json(res, 201, { ok: true, id: crypto.randomUUID() });
+    }
+
+    const fila = validar(cuerpo);
 
     await exigirCupoGlobal("resena");
 

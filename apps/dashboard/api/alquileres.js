@@ -143,7 +143,7 @@ export default async function handler(req, res) {
   if (!exigirMetodo(req, res, "GET")) return;
 
   try {
-    exigirSesion(req);
+    await exigirSesion(req);
 
     const [filas, comprobantes, tarifas, especiales, cobroConfig] = await Promise.all([
       seleccionar("payments", CONSULTA),

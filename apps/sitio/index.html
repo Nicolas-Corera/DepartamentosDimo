@@ -29,6 +29,7 @@
       integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
       crossorigin=""
     ></script>
+  <link rel="icon" href="/assets/logo/favicon.ico" sizes="any" /><link rel="icon" type="image/png" sizes="32x32" href="/assets/logo/favicon-32.png" /><link rel="apple-touch-icon" href="/assets/logo/apple-touch-icon.png" />
   </head>
   <body>
     <svg class="icon-sprite" aria-hidden="true">
@@ -171,7 +172,7 @@
     <header class="site-header" id="siteHeader">
       <div class="wrap header-inner">
         <a href="#inicio" class="brand">
-          <svg class="brand-icon"><use href="#ic-umbrella" /></svg>
+          <img class="brand-logo" src="/assets/logo/isotipo.png" alt="Departamento DiMo" width="40" height="40" />
           <span>Depto San Juan 2530</span>
         </a>
         <a
@@ -603,6 +604,17 @@
               </p>
             </div>
 
+            <div class="campo-extra" aria-hidden="true">
+              <label for="bookingSitioWeb">Sitio web</label>
+              <input
+                type="text"
+                id="bookingSitioWeb"
+                name="sitio_web"
+                tabindex="-1"
+                autocomplete="off"
+              />
+            </div>
+
             <button type="submit" class="btn btn-primary btn-block">
               Enviar consulta
             </button>
@@ -661,7 +673,7 @@
       <div class="wrap footer-inner">
         <div class="top-footer">
           <div class="footer-brand">
-            <svg class="brand-icon"><use href="#ic-umbrella" /></svg>
+            <img class="brand-logo" src="/assets/logo/isotipo.png" alt="Departamento DiMo" width="40" height="40" />
             <span>Depto San Juan 2530</span>
           </div>
 
@@ -669,7 +681,7 @@
             <span>
               <svg class="ic-sm"><use href="#ic-pin" /></svg>
               <a
-                href="https://maps.app.goo.gl/m8ZhJKfsz3MiaFjb6"
+                href="https://maps.app.goo.gl/9NRG6mtL2ATJZySA8"
                 target="_blank"
               >
                 San Juan 2530, San Bernardo del Tuyú, Buenos Aires
@@ -870,6 +882,17 @@
             </div>
           </div>
 
+          <div class="campo-extra" aria-hidden="true">
+            <label for="resenaSitioWeb">Sitio web</label>
+            <input
+              type="text"
+              id="resenaSitioWeb"
+              name="sitio_web"
+              tabindex="-1"
+              autocomplete="off"
+            />
+          </div>
+
           <button
             type="submit"
             class="btn btn-primary btn-block"
@@ -886,7 +909,7 @@
 
     <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous"></script>
     <script src="supabase-config.js"></script>
     <script src="botones.js"></script>
     <script src="script.js"></script>

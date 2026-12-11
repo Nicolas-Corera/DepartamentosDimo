@@ -16,7 +16,7 @@ export default async function handler(req, res) {
   if (!exigirMetodo(req, res, ["GET", "PATCH", "DELETE"])) return;
 
   try {
-    exigirSesion(req);
+    await exigirSesion(req);
 
     if (req.method === "GET") {
       const filas =
